@@ -1,2 +1,2 @@
 $env:CGO_ENABLED = '0'
-go build -trimpath -ldflags="-s -w -H=windowsgui" -o gotepad.exe ./cmd/gotepad
+goui build -config goui.toml -target windows/amd64 -o dist/gotepad.exe

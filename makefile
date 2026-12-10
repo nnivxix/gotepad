@@ -1,12 +1,17 @@
 BINARY := gotepad
+GOUI := goui
+CONFIG := goui.toml
 
-.PHONY: build build-windows clean
+.PHONY: build build-windows package-mac clean
 
 build:
-	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o $(BINARY) ./cmd/gotepad
+	$(GOUI) build -config $(CONFIG) -target darwin/arm64 -o dist/$(BINARY)-darwin-arm64
 
 build-windows:
-	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w -H=windowsgui" -o $(BINARY).exe ./cmd/gotepad
+	$(GOUI) build -config $(CONFIG) -target windows/amd64 -o dist/$(BINARY).exe
+
+package-mac: build
+	$(GOUI) package -config $(CONFIG) -target darwin/arm64 -binary dist/$(BINARY)-darwin-arm64 -o dist/Gotepad.app
 
 clean:
-	rm -f $(BINARY) $(BINARY).exe
+	rm -rf dist

@@ -1,0 +1,13 @@
+id = "id.hanasa.gotepad"
+name = "Gotepad"
+executable = "gotepad"
+main = "./cmd/gotepad"
+version = "0.1.1"
+build = 2
+icon = "assets/app.svg"
+
+[windows]
+console = false
+
+[linux]
+categories = ["Utility", "TextEditor"]

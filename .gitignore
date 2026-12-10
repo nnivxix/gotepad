@@ -4,3 +4,6 @@
 # build output
 /gotepad
 /gotepad.exe
+
+# goui build output
+dist/

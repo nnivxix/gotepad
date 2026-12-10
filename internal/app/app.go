@@ -24,7 +24,7 @@ func Run() error {
 	})
 	defer changed.Disconnect()
 
-	err := ui.Run("com.app.Gotepad", func(app ui.App) ui.RootView {
+	err := ui.Run("id.hanasa.gotepad", func(app ui.App) ui.RootView {
 		return ui.Root().
 			StyleSheet(styleSheet(app.Settings())).
 			Windows(
