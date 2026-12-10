@@ -1,8 +1,6 @@
-package main
+package app
 
 import (
-	"log"
-
 	"github.com/golang-gui/goui/core/geometry"
 	"github.com/golang-gui/goui/gui"
 	"github.com/golang-gui/goui/layout"
@@ -10,7 +8,8 @@ import (
 	"github.com/golang-gui/goui/ui"
 )
 
-func main() {
+// Run starts the Gotepad window and blocks until it is closed.
+func Run() error {
 	// The document lives outside the build function so it persists across rebuilds.
 	doc := ui.NewTextModel("")
 
@@ -61,7 +60,5 @@ func main() {
 					),
 			)
 	})
-	if err != nil {
-		log.Fatal(err)
-	}
+	return err
 }
