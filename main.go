@@ -3,6 +3,8 @@ package main
 import (
 	"log"
 
+	"github.com/golang-gui/goui/layout"
+	"github.com/golang-gui/goui/theme/modern"
 	"github.com/golang-gui/goui/ui"
 )
 
@@ -10,7 +12,14 @@ func main() {
 	// The document lives outside the build function so it persists across rebuilds.
 	doc := ui.NewTextModel("")
 
-	err := ui.Run("com.hanasalabs.Gotepad", func(app ui.App) ui.RootView {
+	// Recount on every document change (typing, paste, undo, SetText).
+	stats := ui.MakeState(countText(doc.Text()))
+	changed := doc.ConnectChange(func(ui.TextChange) {
+		stats.Set(countText(doc.Text()))
+	})
+	defer changed.Disconnect()
+
+	err := ui.Run("com.app.Gotepad", func(app ui.App) ui.RootView {
 		return ui.Root().
 			StyleSheet(styleSheet(app.Settings())).
 			Windows(
@@ -18,13 +27,22 @@ func main() {
 					Title("Gotepad").
 					Size(800, 600).
 					Content(
-						ui.ScrollView(
-							ui.TextView().
-								ID("editor").
-								Model(doc).
-								AcceptsTab(true).
-								Placeholder("Start typing…"),
-						).Style("text-view"),
+						ui.VBox(
+							ui.ScrollView(
+								ui.TextView().
+									ID("editor").
+									Model(doc).
+									AcceptsTab(true),
+							).Style("text-view").MainWeight(1),
+							// Status bar: only this part rebuilds when stats change.
+							ui.HBox(
+								ui.Build(func() ui.View {
+									return ui.Label(stats.Get().String()).
+										ID("stats").
+										Style(modern.MutedText)
+								}),
+							).MainAlign(layout.MainCenter),
+						).CrossAlign(layout.CrossStretch).Spacing(6).Padding(0),
 					),
 			)
 	})
