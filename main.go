@@ -1,31 +1,30 @@
 package main
 
 import (
-	"fmt"
 	"log"
 
-	"github.com/golang-gui/goui/theme/modern"
 	"github.com/golang-gui/goui/ui"
 )
 
 func main() {
-	count := ui.MakeState(0)
-	err := ui.Run("com.example.Hello", func(app ui.App) ui.RootView {
+	// The document lives outside the build function so it persists across rebuilds.
+	doc := ui.NewTextModel("")
+
+	err := ui.Run("com.hanasalabs.Gotepad", func(app ui.App) ui.RootView {
 		return ui.Root().
-			StyleSheet(modern.FromSettings(app.Settings())).
+			StyleSheet(styleSheet(app.Settings())).
 			Windows(
 				ui.Window("main").
-					Title("Hello GOUI").
-					Size(480, 240).
+					Title("Gotepad").
+					Size(800, 600).
 					Content(
-						ui.VBox(
-							ui.Build(func() ui.View {
-								return ui.Label(fmt.Sprintf("Clicked %d times", count.Get()))
-							}),
-							ui.Button("Click me").OnClick(func() {
-								count.Update(func(old int) int { return old + 1 })
-							}),
-						).Spacing(12).Padding(20),
+						ui.ScrollView(
+							ui.TextView().
+								ID("editor").
+								Model(doc).
+								AcceptsTab(true).
+								Placeholder("Start typing…"),
+						).Style("text-view"),
 					),
 			)
 	})
