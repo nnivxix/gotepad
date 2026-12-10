@@ -2,14 +2,18 @@ package main
 
 import (
 	"github.com/golang-gui/goui/gui"
+	"github.com/golang-gui/goui/gui/textedit"
 	"github.com/golang-gui/goui/platform/events"
 )
 
-// installCommandArrowKeys makes Cmd+Left/Right jump to the start/end of the
-// current line and Cmd+Up/Down jump to the start/end of the document, as on
-// macOS. Shift extends the selection instead of moving it.
+// installCommandArrowKeys adds macOS Command shortcuts to the editor:
+//   - Cmd+Left/Right jump to the start/end of the current line.
+//   - Cmd+Up/Down jump to the start/end of the document.
+//   - Cmd+Backspace deletes the whole current line.
 //
-// The TextView consumes arrow keys itself in its target phase, so the handler
+// Shift extends the selection instead of moving it for the arrow keys.
+//
+// The TextView consumes these keys itself in its target phase, so the handler
 // is registered in the capture phase to run before it.
 func installCommandArrowKeys(tv *gui.TextView) {
 	c := gui.NewKeyEventController()
@@ -17,6 +21,12 @@ func installCommandArrowKeys(tv *gui.TextView) {
 	c.ConnectKeyDown(func(ctx gui.EventContext, event events.KeyEvent) {
 		// Only Command (no Ctrl/Alt/Option), optionally with Shift.
 		if event.Modifiers&^events.ModifierShift != events.ModifierCommand {
+			return
+		}
+		if event.Key == events.KeyBackspace {
+			deleteCurrentLine(tv)
+			event.PreventDefault()
+			ctx.StopPropagation()
 			return
 		}
 		sel := tv.Selection()
@@ -33,6 +43,44 @@ func installCommandArrowKeys(tv *gui.TextView) {
 		ctx.StopPropagation()
 	})
 	tv.AddEventController(c)
+}
+
+// deleteCurrentLine removes the line containing the caret, together with one
+// adjacent line break, and leaves the caret where the line was. The edit goes
+// through the model, so it can be undone.
+func deleteCurrentLine(tv *gui.TextView) {
+	m := tv.Model()
+	start, end := lineDeleteBounds(m, tv.Selection().Caret)
+	if start == end {
+		return
+	}
+	if err := m.Replace(textedit.Range{Start: start, End: end}, ""); err != nil {
+		return
+	}
+	caret := min(start, m.Len())
+	tv.SetSelection(gui.TextSelection{Anchor: caret, Caret: caret})
+}
+
+// lineDeleteBounds returns the byte range that removes the line containing
+// caret. It takes the following line break, or the preceding one for the last
+// line, so no empty row is left behind.
+func lineDeleteBounds(m *gui.TextModel, caret int) (start, end int) {
+	line := m.LineAt(caret)
+	r, err := m.LineRange(line)
+	if err != nil {
+		return 0, 0
+	}
+	if line+1 < m.LineCount() {
+		return r.Start, r.End + 1 // line breaks are a single LF after normalization
+	}
+	if line > 0 {
+		prev, err := m.LineRange(line - 1)
+		if err != nil {
+			return 0, 0
+		}
+		return prev.End, r.End
+	}
+	return 0, m.Len()
 }
 
 // commandArrowTarget returns the caret offset a Command+arrow key moves to.
