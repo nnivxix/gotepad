@@ -1,0 +1,3 @@
+# Gotepad
+
+A Notepad alternative
