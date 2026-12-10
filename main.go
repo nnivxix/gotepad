@@ -3,6 +3,8 @@ package main
 import (
 	"log"
 
+	"github.com/golang-gui/goui/core/geometry"
+	"github.com/golang-gui/goui/gui"
 	"github.com/golang-gui/goui/layout"
 	"github.com/golang-gui/goui/theme/modern"
 	"github.com/golang-gui/goui/ui"
@@ -11,6 +13,10 @@ import (
 func main() {
 	// The document lives outside the build function so it persists across rebuilds.
 	doc := ui.NewTextModel("")
+
+	// Key controllers can only be attached once the editor is mounted, so this
+	// is done from the window's first paint.
+	keysInstalled := false
 
 	// Recount on every document change (typing, paste, undo, SetText).
 	stats := ui.MakeState(countText(doc.Text()))
@@ -26,6 +32,15 @@ func main() {
 				ui.Window("main").
 					Title("Gotepad").
 					Size(800, 600).
+					OnAfterPaint(func(_ gui.Painter, _ geometry.Rectangle) {
+						if keysInstalled {
+							return
+						}
+						if tv, ok := app.FindWidget("main", "editor").(*gui.TextView); ok {
+							keysInstalled = true
+							installCommandArrowKeys(tv)
+						}
+					}).
 					Content(
 						ui.VBox(
 							ui.ScrollView(
