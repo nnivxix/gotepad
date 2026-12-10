@@ -1,2 +1,6 @@
 .claude
 .opencode
+
+# build output
+/gotepad
+/gotepad.exe
